@@ -1,6 +1,8 @@
 # SafeFetch — Web Sanitizer, Prompt-Injection Firewall & Scam Verifier
 
 [![SafeFetch Status](https://safefetch.stunlist.com/api/badge.svg?url=https://safefetch.stunlist.com)](https://safefetch.stunlist.com)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-stunlist1-safefetch-47f195cb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-stunlist1-safefetch-47f195cb)
+
 
 **Live App & API:** [https://safefetch.stunlist.com](https://safefetch.stunlist.com)  
 **MCP Endpoint (Streamable HTTP):** `https://safefetch.stunlist.com/mcp`  
