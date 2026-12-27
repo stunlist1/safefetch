@@ -10,6 +10,7 @@
       "url": "https://safefetch.stunlist.com"
     }
   ],
+  "security": [],
   "paths": {
     "/api/scan": {
       "post": {
@@ -71,20 +72,212 @@
     "/api/check-domain": {
       "get": {
         "operationId": "checkDomain",
-        "summary": "Check domain phishing signals & RDAP registration age",
+        "summary": "Check domain phishing signals & RDAP registration age (5 free/day, then x402)",
         "parameters": [
           {
             "name": "domain",
             "in": "query",
             "required": true,
+            "description": "Domain name or URL to verify",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "example.com"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Domain trust report"
+            "description": "Domain trust report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "const": "domain"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "safety_score": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SAFE",
+                        "CAUTION",
+                        "DANGER"
+                      ]
+                    },
+                    "phishing": {
+                      "type": "object",
+                      "properties": {
+                        "hostname": {
+                          "type": "string"
+                        },
+                        "root_domain": {
+                          "type": "string"
+                        },
+                        "https": {
+                          "type": "boolean"
+                        },
+                        "punycode": {
+                          "type": "boolean"
+                        },
+                        "domain_age_days": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "signals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    },
+                    "scanned_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "billing": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid domain"
+          },
+          "402": {
+            "description": "Payment Required (x402 + Stripe)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "checkDomainPost",
+        "summary": "Check domain phishing signals & RDAP registration age (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "example": "example.com"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Domain trust report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "const": "domain"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "safety_score": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SAFE",
+                        "CAUTION",
+                        "DANGER"
+                      ]
+                    },
+                    "phishing": {
+                      "type": "object",
+                      "properties": {
+                        "hostname": {
+                          "type": "string"
+                        },
+                        "root_domain": {
+                          "type": "string"
+                        },
+                        "https": {
+                          "type": "boolean"
+                        },
+                        "punycode": {
+                          "type": "boolean"
+                        },
+                        "domain_age_days": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "signals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    },
+                    "scanned_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "billing": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid domain"
+          },
+          "402": {
+            "description": "Payment Required (x402 + Stripe)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
           }
         }
       }
@@ -163,6 +356,375 @@
           }
         }
       }
+    },
+    "/api/x402/scan": {
+      "get": {
+        "operationId": "x402ScanGet",
+        "summary": "Pay-per-call scan via x402 ($0.005 USDC on Solana). Always returns HTTP 402 until paid; does not use free daily scans.",
+        "security": [
+          {
+            "x402Payment": []
+          },
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          }
+        },
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": false,
+            "description": "Public URL to fetch, sanitize, and check",
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "example": "https://example.com"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "description": "Raw text to scan instead of a URL",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanitized scan result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "url",
+                        "text"
+                      ]
+                    },
+                    "safety_score": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SAFE",
+                        "CAUTION",
+                        "DANGER"
+                      ]
+                    },
+                    "prompt_injection": {
+                      "type": "object"
+                    },
+                    "phishing": {
+                      "type": "object"
+                    },
+                    "clean_markdown": {
+                      "type": "string"
+                    },
+                    "sanitized_text": {
+                      "type": "string"
+                    },
+                    "report_id": {
+                      "type": "string"
+                    },
+                    "report_url": {
+                      "type": "string"
+                    },
+                    "billing": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required: x402 v2 PAYMENT-REQUIRED header with PayAI Bazaar discovery declaration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "x402ScanPost",
+        "summary": "Pay-per-call scan of a URL or text via x402 ($0.005 USDC on Solana). Always returns HTTP 402 until paid.",
+        "security": [
+          {
+            "x402Payment": []
+          },
+          {
+            "apiKeyAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-payment-info": {
+          "protocols": [
+            "x402"
+          ],
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public URL to fetch and sanitize",
+                    "example": "https://example.com"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Raw text or email to scan"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sanitized scan result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "url",
+                        "text"
+                      ]
+                    },
+                    "safety_score": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SAFE",
+                        "CAUTION",
+                        "DANGER"
+                      ]
+                    },
+                    "prompt_injection": {
+                      "type": "object"
+                    },
+                    "phishing": {
+                      "type": "object"
+                    },
+                    "clean_markdown": {
+                      "type": "string"
+                    },
+                    "sanitized_text": {
+                      "type": "string"
+                    },
+                    "report_id": {
+                      "type": "string"
+                    },
+                    "report_url": {
+                      "type": "string"
+                    },
+                    "billing": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required: x402 v2 PAYMENT-REQUIRED header with PayAI Bazaar discovery declaration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/a2a": {
+      "post": {
+        "operationId": "a2aJsonRpc",
+        "summary": "A2A JSON-RPC 2.0 endpoint (message/send, tasks/send, agent/authenticatedExtendedCard)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "jsonrpc",
+                  "method"
+                ],
+                "properties": {
+                  "jsonrpc": {
+                    "type": "string"
+                  },
+                  "id": {},
+                  "method": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A2A JSON-RPC response with a completed Task"
+          },
+          "402": {
+            "description": "Payment required after free daily scans"
+          }
+        }
+      }
+    },
+    "/paid/mcp": {
+      "post": {
+        "operationId": "paidMcpEndpoint",
+        "summary": "Paid MCP endpoint (Streamable HTTP): every tools/call requires $0.005 USDC via x402 or a paid API key",
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 response"
+          },
+          "402": {
+            "description": "Payment Required"
+          }
+        }
+      }
+    },
+    "/.well-known/x402": {
+      "get": {
+        "operationId": "x402Discovery",
+        "summary": "x402 discovery document listing paid resources",
+        "responses": {
+          "200": {
+            "description": "Discovery JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer"
+                    },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
+  },
+  "components": {
+    "securitySchemes": {
+      "x402Payment": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "PAYMENT-SIGNATURE",
+        "description": "x402 payment: Solana USDC transaction signature (or base64 x402 payment payload). X-PAYMENT is also accepted."
+      },
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      },
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "PaymentRequired": {
+        "type": "object",
+        "required": [
+          "x402Version",
+          "accepts"
+        ],
+        "properties": {
+          "x402Version": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "object"
+          },
+          "accepts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "extensions": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "x-discovery": {
+    "x402": "https://safefetch.stunlist.com/.well-known/x402",
+    "paidResources": [
+      "https://safefetch.stunlist.com/api/x402/scan"
+    ]
   }
 }
