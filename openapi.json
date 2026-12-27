@@ -1,0 +1,168 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SafeFetch API",
+    "version": "1.0.0",
+    "description": "Pay-per-call web sanitizer, prompt-injection firewall, and scam/phishing verifier for AI agents and humans. 5 free scans/day; $0.005 USDC per call via x402 on Solana, or $1 (250 scans) / $5 (2,000 scans) instant Stripe API key packs."
+  },
+  "servers": [
+    {
+      "url": "https://safefetch.stunlist.com"
+    }
+  ],
+  "paths": {
+    "/api/scan": {
+      "post": {
+        "operationId": "scanUrlOrText",
+        "summary": "Scan a URL or raw text for prompt injections, phishing, and return sanitized Markdown",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Public URL to fetch and sanitize"
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Raw text/email to scan for prompt injections and suspicious URLs"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sanitized scan result with safety_score, verdict, prompt_injection, phishing, clean_markdown, and report_url"
+          },
+          "402": {
+            "description": "Payment Required (x402 Solana USDC $0.005 instructions + Stripe credit pack URLs)"
+          }
+        }
+      },
+      "get": {
+        "operationId": "scanUrlGet",
+        "summary": "Scan a URL via GET query parameter",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanitized scan result"
+          },
+          "402": {
+            "description": "Payment Required (x402 + Stripe)"
+          }
+        }
+      }
+    },
+    "/api/check-domain": {
+      "get": {
+        "operationId": "checkDomain",
+        "summary": "Check domain phishing signals & RDAP registration age",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain trust report"
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "operationId": "mcpEndpoint",
+        "summary": "Streamable HTTP MCP JSON-RPC 2.0 server (safefetch_scan_url, safefetch_scan_text, safefetch_check_domain)",
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 response"
+          }
+        }
+      }
+    },
+    "/api/verify-session": {
+      "get": {
+        "operationId": "verifyStripeSession",
+        "summary": "Verify a paid Stripe Checkout session and mint/return an instant sf_live_ API key",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key and remaining credits"
+          }
+        }
+      }
+    },
+    "/api/badge.svg": {
+      "get": {
+        "operationId": "trustBadge",
+        "summary": "Dynamic SVG safety badge for a scanned URL",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SVG shield image"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "operationId": "stats",
+        "summary": "Live usage counters",
+        "responses": {
+          "200": {
+            "description": "Stats JSON"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "name": "SafeFetch",
+  "description": "Deterministic web sanitizer, prompt-injection firewall, and scam/phishing verifier via Streamable HTTP MCP and x402.",
+  "homepage": "https://safefetch.stunlist.com",
+  "endpoint": "https://safefetch.stunlist.com/mcp",
+  "maintainers": [
+    "stunlist1"
+  ]
+}

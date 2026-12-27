@@ -1,0 +1,10 @@
+name: safefetch
+displayName: SafeFetch — Prompt-Injection Firewall & Web Sanitizer
+description: Sanitize any URL or email into clean LLM-ready Markdown while neutralizing hidden prompt injections and verifying phishing risk.
+runtime: remote
+url: https://safefetch.stunlist.com/mcp
+homepage: https://safefetch.stunlist.com
+categories:
+  - security
+  - web
+  - developer-tools

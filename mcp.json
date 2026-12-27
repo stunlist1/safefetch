@@ -1,0 +1,13 @@
+{
+  "name": "safefetch",
+  "version": "1.0.0",
+  "description": "Pay-per-call web sanitizer, prompt-injection firewall, and phishing verifier for AI agents.",
+  "homepage": "https://safefetch.stunlist.com",
+  "transport": "streamable-http",
+  "url": "https://safefetch.stunlist.com/mcp",
+  "tools": [
+    "safefetch_scan_url",
+    "safefetch_scan_text",
+    "safefetch_check_domain"
+  ]
+}
